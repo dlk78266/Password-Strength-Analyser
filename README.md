@@ -1,8 +1,8 @@
-# 🔐 Password Strength Checker
+# Password Strength Checker
 
 A lightweight, privacy-first password strength evaluator that runs entirely in your browser — no server, no tracking, no data ever leaves your device.
 
-## ✨ Features
+## Features
 
 - **Real-time strength meter** — scores from Very Weak to Very Strong as you type
 - **8-point complexity checks** — length, uppercase, lowercase, digits, symbols, common words, repeated characters
@@ -12,40 +12,29 @@ A lightweight, privacy-first password strength evaluator that runs entirely in y
 - **Password generator** — one-click 16-character cryptographically random password
 - **Dark mode** — respects your system preference automatically
 
-## 🚀 Getting Started
+## Getting Started
 
 No build step, no dependencies to install. Just open the file:
 
-```bash
-git clone https://github.com/YOUR_USERNAME/password-strength-checker.git
-cd password-strength-checker
-open index.html   # or double-click the file
-```
-
 Or serve it locally:
 
-```bash
-npx serve .
-# then visit http://localhost:3000
-```
-
-## 🌐 Deploy to GitHub Pages
+## Deploy to GitHub Pages
 
 1. Push this repo to GitHub
 2. Go to **Settings → Pages**
 3. Under *Source*, select **Deploy from a branch → main → / (root)**
 4. Click **Save** — your site will be live at `https://YOUR_USERNAME.github.io/password-strength-checker`
 
-## 🔒 Privacy
+## Privacy
 
 - All checks run **client-side only** — no network requests are made
 - Password history is stored in your browser's `localStorage` as hashed integers — plain-text passwords are never stored
 - Clearing your browser data removes all history
 
-## 🛠 How It Works
+## How It Works
 
 | Check | Description |
-|---|---|
+
 | Length ≥ 8 | Minimum acceptable length |
 | Length ≥ 12 | Recommended modern minimum |
 | Uppercase | At least one A–Z character |
@@ -57,14 +46,7 @@ npx serve .
 
 **Entropy** is calculated as `length × log₂(pool_size)`, where pool size grows with the character sets used.
 
-## 📁 File Structure
+## File Structure
 
-```
-password-strength-checker/
-└── index.html      # Single-file app — HTML, CSS, and JS all included
-└── README.md
-```
-
-## 📄 License
 
 MIT — free to use, modify, and distribute.
