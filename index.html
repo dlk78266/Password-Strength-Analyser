@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Password Strength Checker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-page:    #f0efeb;
+      --bg-card:    #ffffff;
+      --bg-input:   #f5f5f4;
+      --bg-chip:    #f0efeb;
+      --text-1:     #1a1a18;
+      --text-2:     #6b6b67;
+      --text-3:     #a0a09c;
+      --border:     rgba(0,0,0,0.12);
+      --border-md:  rgba(0,0,0,0.22);
+      --radius-md:  8px;
+      --radius-lg:  12px;
+      --font:       'Inter', system-ui, sans-serif;
+      --mono:       'JetBrains Mono', monospace;
+      --c-danger:   #E24B4A;
+      --c-warn:     #EF9F27;
+      --c-ok:       #1D9E75;
+      --c-great:    #185FA5;
+      --c-neutral:  #B4B2A9;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-page:   #111110;
+        --bg-card:   #1e1e1c;
+        --bg-input:  #282826;
+        --bg-chip:   #282826;
+        --text-1:    #f0efeb;
+        --text-2:    #a0a09c;
+        --text-3:    #6b6b67;
+        --border:    rgba(255,255,255,0.10);
+        --border-md: rgba(255,255,255,0.20);
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-page);
+      color: var(--text-1);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1rem 3rem;
+    }
+
+    header { text-align: center; margin-bottom: 2rem; }
+    header h1 {
+      font-size: 24px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    header h1 svg { flex-shrink: 0; }
+    header p { font-size: 14px; color: var(--text-2); margin-top: 6px; }
+
+    .container { width: 100%; max-width: 580px; display: flex; flex-direction: column; gap: 1rem; }
+
+    .card {
+      background: var(--bg-card);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+    }
+
+    .section-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--text-1); }
+
+    .pw-label { font-size: 13px; color: var(--text-2); font-weight: 500; margin-bottom: 8px; }
+
+    .pw-row { display: flex; align-items: center; gap: 8px; }
+
+    input[type="password"], input[type="text"] {
+      flex: 1;
+      font-size: 15px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-md);
+      background: var(--bg-input);
+      color: var(--text-1);
+      font-family: var(--mono);
+      letter-spacing: 0.05em;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      min-width: 0;
+    }
+    input:focus { border-color: #378ADD; box-shadow: 0 0 0 3px rgba(55,138,221,0.18); }
+
+    .icon-btn {
+      flex-shrink: 0;
+      width: 42px; height: 42px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-md);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      color: var(--text-2);
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, color 0.12s;
+    }
+    .icon-btn:hover { background: var(--bg-chip); color: var(--text-1); }
+    .icon-btn svg { pointer-events: none; }
+
+    .meter-bar { height: 7px; border-radius: 4px; background: var(--bg-chip); overflow: hidden; margin: 14px 0 8px; }
+    .meter-fill { height: 100%; border-radius: 4px; transition: width 0.35s ease, background 0.35s ease; width: 0%; background: var(--c-neutral); }
+
+    .score-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .score-label { font-size: 13px; font-weight: 600; color: var(--text-3); }
+
+    .badge {
+      font-size: 11px; padding: 3px 10px; border-radius: 20px;
+      font-weight: 600; display: none; white-space: nowrap;
+    }
+    .badge-danger { background: #FCEBEB; color: #A32D2D; }
+    .badge-warn   { background: #FAEEDA; color: #854F0B; }
+    .badge-ok     { background: #E1F5EE; color: #0F6E56; }
+    .badge-great  { background: #E6F1FB; color: #185FA5; }
+
+    .entropy-row {
+      display: none; align-items: center; gap: 6px;
+      font-size: 13px; color: var(--text-2); margin-top: 10px;
+    }
+    .entropy-val { font-weight: 600; color: var(--text-1); }
+
+    .reuse-warn {
+      display: none; align-items: center; gap: 8px;
+      font-size: 13px; color: #A32D2D;
+      background: #FCEBEB; border-radius: var(--radius-md);
+      padding: 9px 13px; margin-top: 10px;
+      border: 1px solid #F7C1C1;
+    }
+
+    .checks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+
+    .check-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+
+    .check-dot {
+      width: 20px; height: 20px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .dot-pass { background: #EAF3DE; color: #3B6D11; }
+    .dot-fail { background: var(--bg-chip); color: var(--text-3); }
+
+    /* ── Check button ── */
+    .check-btn {
+      width: 100%; margin-top: 14px;
+      padding: 12px 16px;
+      background: #185FA5; color: #fff;
+      border: none; border-radius: var(--radius-md);
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      font-family: var(--font);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .check-btn:hover  { background: #1470bf; }
+    .check-btn:active { transform: scale(0.98); }
+
+    /* ── Save button ── */
+    .save-btn {
+      display: none;
+      width: 100%; margin-top: 10px;
+      padding: 11px 16px;
+      background: transparent; color: #185FA5;
+      border: 1.5px solid #185FA5; border-radius: var(--radius-md);
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      font-family: var(--font);
+      align-items: center; justify-content: center; gap: 8px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .save-btn:hover  { background: #E6F1FB; }
+    .save-btn:active { transform: scale(0.98); }
+
+    /* ── Suggestions ── */
+    .suggestions-card { display: none; }
+    .suggest-list { display: flex; flex-direction: column; gap: 8px; }
+    .suggest-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--bg-input); border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+    .suggest-text { flex: 1; font-family: var(--mono); font-size: 13px; color: var(--text-1); word-break: break-all; }
+    .copy-btn {
+      flex-shrink: 0; background: none; border: 1px solid var(--border-md);
+      border-radius: 6px; cursor: pointer; color: var(--text-2);
+      padding: 5px 8px; display: flex; align-items: center; gap: 5px;
+      font-size: 12px; font-family: var(--font);
+      transition: background 0.12s, color 0.12s;
+    }
+    .copy-btn:hover { background: var(--bg-chip); color: var(--text-1); }
+
+    /* ── History ── */
+    .history-item {
+      display: flex; align-items: center; gap: 10px; font-size: 13px;
+      padding: 9px 0; border-bottom: 0.5px solid var(--border);
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-bar { width: 28px; height: 6px; border-radius: 3px; flex-shrink: 0; }
+    .history-preview { flex: 1; font-family: var(--mono); font-size: 13px; color: var(--text-1); }
+    .history-meta { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+
+    .empty-state { text-align: center; padding: 1.5rem 0; color: var(--text-3); font-size: 13px; line-height: 1.7; }
+
+    footer { margin-top: 2rem; font-size: 12px; color: var(--text-3); text-align: center; }
+
+    @media (max-width: 480px) {
+      .checks-grid { grid-template-columns: 1fr; }
+      header h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+    </svg>
+    Password Strength Checker
+  </h1>
+  <p>Evaluate complexity, get suggestions, and track reuse</p>
+</header>
+
+<div class="container">
+
+  <!-- Main evaluator card -->
+  <div class="card">
+    <div class="pw-label">Enter your password</div>
+    <div class="pw-row">
+      <input type="password" id="pw-input" placeholder="Type or paste a password…" autocomplete="new-password" oninput="evaluate()" onkeydown="if(event.key==='Enter')checkPassword()" />
+
+      <!-- Toggle visibility -->
+      <button class="icon-btn" id="toggle-btn" onclick="toggleVis()" title="Show / hide password" aria-label="Toggle password visibility">
+        <svg id="eye-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+
+      <!-- Generate password -->
+      <button class="icon-btn" onclick="generateAndFill()" title="Generate strong password" aria-label="Generate a strong password">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"/>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="meter-bar"><div class="meter-fill" id="meter"></div></div>
+
+    <div class="score-row">
+      <span class="score-label" id="score-label">Enter a password to begin</span>
+      <span class="badge" id="score-badge"></span>
+    </div>
+
+    <div class="entropy-row" id="entropy-row">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+      Entropy:&nbsp;<span class="entropy-val" id="entropy-val">—</span>&nbsp;bits
+      &nbsp;·&nbsp;
+      Crack time:&nbsp;<span class="entropy-val" id="crack-time">—</span>
+    </div>
+
+    <div class="reuse-warn" id="reuse-warn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      This password is already in your history — please choose a different one.
+    </div>
+
+    <div class="checks-grid" id="checks-grid"></div>
+
+    <!-- Check / Submit button -->
+    <button class="check-btn" onclick="checkPassword()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      Check Password
+    </button>
+
+    <!-- Result panel — shown after Check is clicked -->
+    <div id="result-panel" style="display:none; margin-top:14px; background:var(--bg-chip); border-radius:var(--radius-md); padding:14px 16px;">
+      <div style="font-size:13px; font-weight:600; color:var(--text-2); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.05em;">Result</div>
+      <div id="result-summary" style="font-size:15px; font-weight:600; margin-bottom:6px;"></div>
+      <div id="result-detail"  style="font-size:13px; color:var(--text-2); line-height:1.6;"></div>
+    </div>
+
+    <!-- Save button — shown after Check is clicked -->
+    <button class="save-btn" id="save-btn" onclick="saveToHistory()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+      </svg>
+      Save to history
+    </button>
+  </div>
+
+  <!-- Suggestions -->
+  <div class="card suggestions-card" id="suggestions-card">
+    <div class="section-title">Suggested strong alternatives</div>
+    <div class="suggest-list" id="suggest-list"></div>
+  </div>
+
+  <!-- History -->
+  <div class="card">
+    <div class="section-title">Password history</div>
+    <div style="font-size:12px;color:var(--text-3);margin-bottom:12px;">Stored locally in your browser — nothing is ever sent to a server</div>
+    <div id="history-list">
+      <div class="empty-state">No passwords saved yet.<br>Evaluate a password and click <strong>Save to history</strong>.</div>
+    </div>
+  </div>
+
+</div>
+
+<footer>All checks run locally in your browser. No data is ever sent to a server.</footer>
+
+<script>
+  /* ── Data ── */
+  const CHECKS = [
+    { label: 'At least 8 chars',    fn: p => p.length >= 8 },
+    { label: 'At least 12 chars',   fn: p => p.length >= 12 },
+    { label: 'Uppercase letter',    fn: p => /[A-Z]/.test(p) },
+    { label: 'Lowercase letter',    fn: p => /[a-z]/.test(p) },
+    { label: 'Number',              fn: p => /[0-9]/.test(p) },
+    { label: 'Special character',   fn: p => /[^A-Za-z0-9]/.test(p) },
+    { label: 'Not a common word',   fn: p => !COMMON.some(w => p.toLowerCase().includes(w)) },
+    { label: 'No repeated chars',   fn: p => !/(.)\1{2,}/.test(p) },
+  ];
+
+  const COMMON = ['password','123456','qwerty','abc123','letmein','monkey','dragon',
+    'master','sunshine','princess','football','baseball','iloveyou','admin','welcome',
+    'login','pass','test','hello','shadow','superman','batman','passw0rd'];
+
+  const COLORS = ['#B4B2A9','#E24B4A','#EF9F27','#1D9E75','#185FA5','#185FA5'];
+  const LABELS = ['','Very weak','Weak','Fair','Strong','Very strong'];
+  const BADGES = ['','badge-danger','badge-warn','badge-ok','badge-great','badge-great'];
+  const WIDTHS = [0, 20, 40, 65, 85, 100];
+
+  let pwHistory = [];
+  let visible   = false;
+
+  try { pwHistory = JSON.parse(localStorage.getItem('pw-history') || '[]'); } catch(e) {}
+
+  /* ── Helpers ── */
+  function calcEntropy(p) {
+    let pool = 0;
+    if (/[a-z]/.test(p)) pool += 26;
+    if (/[A-Z]/.test(p)) pool += 26;
+    if (/[0-9]/.test(p)) pool += 10;
+    if (/[^A-Za-z0-9]/.test(p)) pool += 32;
+    return pool > 0 ? Math.round(p.length * Math.log2(pool)) : 0;
+  }
+
+  function crackTime(bits) {
+    const secs = Math.pow(2, bits) / 1e10;
+    if (secs < 1)                  return 'instant';
+    if (secs < 60)                 return Math.round(secs) + ' sec';
+    if (secs < 3600)               return Math.round(secs / 60) + ' min';
+    if (secs < 86400)              return Math.round(secs / 3600) + ' hours';
+    if (secs < 86400 * 365)        return Math.round(secs / 86400) + ' days';
+    if (secs < 86400 * 365 * 100)  return Math.round(secs / (86400 * 365)) + ' years';
+    return 'centuries';
+  }
+
+  function getScore(p) {
+    if (!p) return 0;
+    const passed = CHECKS.filter(c => c.fn(p)).length;
+    return Math.min(5, Math.floor(passed * 4 / CHECKS.length) + (passed === CHECKS.length ? 1 : 0));
+  }
+
+  function simpleHash(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+    return h;
+  }
+
+  function isReused(p) { return pwHistory.some(h => h.hash === simpleHash(p)); }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+  /* ── SVG icons (inline, no CDN needed) ── */
+  const svgCheck = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+  const svgMinus = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>`;
+  const svgCopy  = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+  const svgDone  = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1D9E75" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+  /* ── Explicit submit / Check ── */
+  function checkPassword() {
+    const p = document.getElementById('pw-input').value.trim();
+    if (!p) {
+      alert('Please enter a password first.');
+      document.getElementById('pw-input').focus();
+      return;
+    }
+
+    evaluate(); /* ensure all checks are up to date */
+
+    const s    = getScore(p);
+    const bits = calcEntropy(p);
+    const failed = CHECKS.filter(c => !c.fn(p)).map(c => c.label);
+
+    const panel   = document.getElementById('result-panel');
+    const summary = document.getElementById('result-summary');
+    const detail  = document.getElementById('result-detail');
+
+    panel.style.display = '';
+    summary.textContent = LABELS[s] || 'Too weak';
+    summary.style.color = COLORS[s];
+
+    if (s >= 4) {
+      detail.innerHTML = `✅ Great password! ${bits} bits of entropy — estimated crack time: <strong>${crackTime(bits)}</strong>.`;
+    } else {
+      const fixes = failed.map(f => `• ${f}`).join('<br>');
+      detail.innerHTML = `⚠️ Needs improvement. Fix these ${failed.length} issue(s):<br><br>${fixes}`;
+    }
+
+    /* show Save button */
+    const sb = document.getElementById('save-btn');
+    sb.style.display = 'flex';
+
+    /* scroll result into view on mobile */
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  /* ── Main evaluator (live, as-you-type) ── */
+  function evaluate() {
+    const p = document.getElementById('pw-input').value;
+
+    /* hide result panel & save btn when user edits */
+    document.getElementById('result-panel').style.display = 'none';
+    document.getElementById('save-btn').style.display     = 'none';
+
+    const s    = p ? getScore(p) : 0;
+    const bits = p ? calcEntropy(p) : 0;
+
+    /* meter */
+    document.getElementById('meter').style.width      = WIDTHS[s] + '%';
+    document.getElementById('meter').style.background = COLORS[s];
+
+    /* score label + badge */
+    const lbl   = document.getElementById('score-label');
+    const badge = document.getElementById('score-badge');
+    if (!p) {
+      lbl.textContent    = 'Enter a password to begin';
+      lbl.style.color    = 'var(--text-3)';
+      badge.style.display = 'none';
+    } else {
+      lbl.textContent    = LABELS[s];
+      lbl.style.color    = COLORS[s];
+      badge.textContent  = LABELS[s];
+      badge.className    = 'badge ' + BADGES[s];
+      badge.style.display = 'inline';
+    }
+
+    /* entropy row */
+    const er = document.getElementById('entropy-row');
+    er.style.display = p ? 'flex' : 'none';
+    if (p) {
+      document.getElementById('entropy-val').textContent = bits;
+      document.getElementById('crack-time').textContent  = crackTime(bits);
+    }
+
+    /* reuse warning */
+    document.getElementById('reuse-warn').style.display = (p && isReused(p)) ? 'flex' : 'none';
+
+    /* checks */
+    const grid = document.getElementById('checks-grid');
+    grid.innerHTML = p ? CHECKS.map(c => {
+      const ok = c.fn(p);
+      return `<div class="check-item">
+        <div class="check-dot ${ok ? 'dot-pass' : 'dot-fail'}">${ok ? svgCheck : svgMinus}</div>
+        <span>${c.label}</span>
+      </div>`;
+    }).join('') : '';
+
+    /* suggestions */
+    const sc = document.getElementById('suggestions-card');
+    if (p && s < 4) { sc.style.display = ''; renderSuggestions(p); }
+    else sc.style.display = 'none';
+
+    /* save button */
+    const sb = document.getElementById('save-btn');
+    if (p) { sb.style.display = 'flex'; }
+    else   { sb.style.display = 'none'; }
+  }
+
+  /* ── Suggestions ── */
+  function renderSuggestions(base) {
+    const words = ['Sunrise','River','Falcon','Maple','Storm','Pixel','Forge','Ember','Vault','Drift','Cobalt','Nimbus'];
+    const nums  = ['47','83','2025','99','16','512'];
+    const syms  = ['!','@','#','$','%','&'];
+    const rand  = arr => arr[Math.floor(Math.random() * arr.length)];
+
+    const w1 = rand(words);
+    const w2 = rand(words.filter(w => w !== w1));
+    const n  = rand(nums);
+    const sym = rand(syms);
+
+    const s1 = `${w1}${w2}${n}${sym}`;
+    const transformed = base
+      .replace(/a/gi,'@').replace(/e/gi,'3')
+      .replace(/o/gi,'0').replace(/s/gi,'$').replace(/i/gi,'!');
+    const s2 = (transformed + sym + n).length >= 12 ? transformed + sym + n : null;
+
+    const chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&';
+    let s3 = '';
+    for (let i = 0; i < 16; i++) s3 += chars[Math.floor(Math.random() * chars.length)];
+
+    const suggestions = [s1, s2, s3].filter(Boolean).filter((x,i,a) => a.indexOf(x) === i).slice(0,3);
+
+    document.getElementById('suggest-list').innerHTML = suggestions.map((s,idx) => `
+      <div class="suggest-item">
+        <span class="suggest-text">${esc(s)}</span>
+        <button class="copy-btn" id="copy-${idx}" onclick="copyText('${esc(s)}','copy-${idx}')">
+          ${svgCopy} Copy
+        </button>
+      </div>`).join('');
+  }
+
+  function copyText(text, btnId) {
+    const decoded = text.replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"');
+    navigator.clipboard.writeText(decoded).then(() => {
+      const btn = document.getElementById(btnId);
+      btn.innerHTML = svgDone + ' Copied!';
+      btn.style.color = '#1D9E75';
+      setTimeout(() => { btn.innerHTML = svgCopy + ' Copy'; btn.style.color = ''; }, 1600);
+    }).catch(() => {
+      /* fallback for older browsers */
+      const ta = document.createElement('textarea');
+      ta.value = decoded; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    });
+  }
+
+  /* ── Save to history ── */
+  function saveToHistory() {
+    const p = document.getElementById('pw-input').value;
+    if (!p) return;
+    if (isReused(p)) { alert('This password is already in your history.'); return; }
+    const s = getScore(p);
+    pwHistory.push({
+      hash:    simpleHash(p),
+      preview: p[0] + '•'.repeat(Math.max(1, p.length - 2)) + p[p.length - 1],
+      score:   s,
+      len:     p.length,
+      date:    new Date().toLocaleDateString()
+    });
+    try { localStorage.setItem('pw-history', JSON.stringify(pwHistory)); } catch(e) {}
+
+    renderHistory();
+    evaluate(); /* refresh reuse-warn */
+
+    const btn = document.getElementById('save-btn');
+    const orig = btn.innerHTML;
+    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Saved!`;
+    btn.style.background = '#1D9E75';
+    setTimeout(() => { btn.innerHTML = orig; btn.style.background = ''; }, 1800);
+  }
+
+  /* ── Render history ── */
+  function renderHistory() {
+    const el = document.getElementById('history-list');
+    if (!pwHistory.length) {
+      el.innerHTML = '<div class="empty-state">No passwords saved yet.<br>Evaluate a password and click <strong>Save to history</strong>.</div>';
+      return;
+    }
+    el.innerHTML = pwHistory.slice().reverse().map(h => `
+      <div class="history-item">
+        <div class="history-bar" style="background:${COLORS[h.score]}"></div>
+        <span class="history-preview">${esc(h.preview)}</span>
+        <span class="badge ${BADGES[h.score]}" style="display:inline">${LABELS[h.score]}</span>
+        <span class="history-meta">${h.len} chars &nbsp; ${h.date}</span>
+      </div>`).join('');
+  }
+
+  /* ── Toggle visibility ── */
+  function toggleVis() {
+    const inp = document.getElementById('pw-input');
+    visible = !visible;
+    inp.type = visible ? 'text' : 'password';
+    document.getElementById('eye-icon').innerHTML = visible
+      ? `<line x1="1" y1="1" x2="23" y2="23"/><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>`
+      : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+  }
+
+  /* ── Generate password ── */
+  function generateAndFill() {
+    const lower  = 'abcdefghijkmnpqrstuvwxyz';
+    const upper  = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const digits = '23456789';
+    const syms   = '!@#$%&';
+    const all    = lower + upper + digits + syms;
+    let p = '';
+    /* guarantee one of each type */
+    p += lower[Math.floor(Math.random() * lower.length)];
+    p += upper[Math.floor(Math.random() * upper.length)];
+    p += digits[Math.floor(Math.random() * digits.length)];
+    p += syms[Math.floor(Math.random() * syms.length)];
+    for (let i = 0; i < 12; i++) p += all[Math.floor(Math.random() * all.length)];
+    p = p.split('').sort(() => Math.random() - 0.5).join('');
+    document.getElementById('pw-input').value = p;
+    if (!visible) {
+      document.getElementById('pw-input').type = 'text';
+      visible = true;
+      document.getElementById('eye-icon').innerHTML = `<line x1="1" y1="1" x2="23" y2="23"/><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>`;
+    }
+    evaluate();
+  }
+
+  /* ── Init ── */
+  renderHistory();
+</script>
+</body>
+</html>
